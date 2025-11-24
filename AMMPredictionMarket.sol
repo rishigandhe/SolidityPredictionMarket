@@ -20,15 +20,16 @@ contract AMMPredictionMarket {
     event MarketResolved(uint256 indexed marketId, bool outcome);
     event WinningsRedeemed(uint256 indexed marketId, address user, uint256 amount);
 
-    // Create a new market with initial liquidity
+    // Create a new market with initial liquidity (in ETH)
     function createMarket(string memory question, uint256 deadline, uint256 initialLiquidity) external payable {
-        require(msg.value == initialLiquidity, "Incorrect payment");
+        require(msg.value == initialLiquidity * 1e18, "Incorrect payment");
         require(initialLiquidity > 0, "Liquidity must be greater than 0");
-        
+    
+        uint256 liquidityWei = initialLiquidity * 1e18;
         markets.push(Market({
             question: question,
-            yesPool: initialLiquidity,
-            noPool: initialLiquidity,
+            yesPool: liquidityWei,
+            noPool: liquidityWei,
             resolved: false,
             outcome: false,
             deadline: deadline
@@ -51,13 +52,14 @@ contract AMMPredictionMarket {
         }
     }
 
-    // Buy shares using AMM pricing with slippage protection
+    // Buy shares using AMM pricing with slippage protection (in ETH)
     function buyShares(uint256 marketId, bool isYes, uint256 amountIn, uint256 minSharesOut) external payable {
         require(!markets[marketId].resolved, "Market already resolved");
-        require(msg.value == amountIn, "Incorrect payment");
+        require(msg.value == amountIn * 1e18, "Incorrect payment");
         require(amountIn > 0, "Amount must be greater than 0");
 
-        uint256 sharesOut = getPrice(marketId, isYes, amountIn);
+        uint256 amountInWei = amountIn * 1e18;
+        uint256 sharesOut = getPrice(marketId, isYes, amountInWei);
         require(sharesOut >= minSharesOut, "Slippage too high");
         require(sharesOut > 0, "Insufficient liquidity");
 
@@ -77,7 +79,7 @@ contract AMMPredictionMarket {
     // Get current market price (what 1 ETH buys)
     function getCurrentPrice(uint256 marketId, bool isYes) external view returns (uint256) {
         return getPrice(marketId, isYes, 1e18); // 1 ETH in wei
-    }
+    }   
 
     // Resolve the market
     function resolveMarket(uint256 marketId, bool outcome) external {
